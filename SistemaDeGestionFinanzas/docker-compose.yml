@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: finanzas-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: finanzas
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db_data:/var/lib/mysql
+
+  backend:
+    build:
+      context: ./finanzas-backend-nest
+      dockerfile: Dockerfile
+    container_name: finanzas-nest-backend
+    restart: always
+    ports:
+      - "3006:3006"
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=finanzas
+
+  frontend:
+    build:
+      context: ./finanzas-frontend-react
+      dockerfile: Dockerfile
+    container_name: finanzas-react-frontend
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>{{Reporte}}</title>
+  <style>
+    :root { --fg:#111827; --muted:#6B7280; --ok:#16a34a; --warn:#ef4444; --line:#e5e7eb; }
+    * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    body { color: var(--fg); margin: 24px; }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+    .card { border:1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; font-size: 12px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .kpis { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; }
+    .kpi { border:1px solid var(--line); border-radius:8px; padding:10px; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); }
+    .kpi .val { font-size: 16px; font-weight: 600; margin-top: 4px; }
+    @page { size: A4; margin: 12mm; }
+  </style>
+</head>
+<body>
+  <h1>{{titulo}}</h1>
+  <div class="sub">{{periodo}} • Generado: {{generado_en}}</div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Ingresos (periodo)</div><div class="val ok">{{kpi_ingresos}}</div></div>
+    <div class="kpi"><div class="lbl">Gastos (periodo)</div><div class="val warn">{{kpi_gastos}}</div></div>
+    <div class="kpi"><div class="lbl">Balance (periodo)</div><div class="val">{{kpi_balance}}</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <strong>Resumen mensual (ingresos vs gastos)</strong>
+      <canvas id="chart" width="800" height="220" style="margin-top:10px;"></canvas>
+      <table>
+        <thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th></tr></thead>
+        <tbody>{{tabla_resumen_mensual_rows}}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <strong>Saldos por cuenta</strong>
+      <table>
+        <thead><tr><th>Cuenta</th><th>Moneda</th><th>Saldo actual</th></tr></thead>
+        <tbody>{{tabla_saldos_rows}}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <strong>Total por categoría{{filtro_tipo_texto}}</strong>
+      <table>
+        <thead><tr><th>Categoría</th><th>Tipo</th><th>Total</th></tr></thead>
+        <tbody>{{tabla_categoria_rows}}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <script id="__data" type="application/json">{{data_json}}</script>
+  <script>
+    (function(){
+      const el = document.getElementById('__data');
+      let data = { labels: [], ingresos: [], gastos: [] };
+      try { data = JSON.parse(el.textContent || '{}'); } catch(_) {}
+
+      const cvs = document.getElementById('chart');
+      const ctx = cvs.getContext('2d');
+      const W = cvs.width, H = cvs.height;
+      const pad = 28, gapX = 18;
+      const maxVal = Math.max(1, ...data.ingresos, ...data.gastos);
+      const barW = Math.max(6, (W - pad*2 - (data.labels.length-1)*gapX) / (data.labels.length*2));
+      const scaleY = (H - pad*2) / maxVal;
+
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.beginPath(); ctx.moveTo(pad, H - pad); ctx.lineTo(W - pad, H - pad); ctx.stroke();
+
+      let x = pad;
+      ctx.font = '10px sans-serif';
+      for (let i=0;i<data.labels.length;i++){
+        const ing = data.ingresos[i] || 0;
+        const gas = data.gastos[i] || 0;
+
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(x, H - pad - ing*scaleY, barW, ing*scaleY);
+
+        const x2 = x + barW + 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x2, H - pad - gas*scaleY, barW, gas*scaleY);
+
+        ctx.fillStyle = '#6b7280';
+        ctx.textAlign = 'center';
+        ctx.fillText(data.labels[i], x + barW, H - pad + 12);
+
+        x += (barW*2 + gapX);
+      }
+    })();
+  </script>
+</body>
+</html>
